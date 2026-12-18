@@ -96,8 +96,10 @@ export async function startApp(overrides: Partial<AppConfig> = {}) {
   };
 }
 
-// Start directly when executed as entrypoint
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+// Start directly when executed as entrypoint or under PM2
+const isMain =
+  Boolean(process.env.pm_id) ||
+  (Boolean(process.argv[1]) && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]));
 if (isMain) {
   startApp()
     .then(({ config }) => {
