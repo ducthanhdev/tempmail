@@ -148,6 +148,41 @@ describe('min-tempmail integration', async () => {
     const listData = (await listRes.json()) as { emails: Array<{ subject: string }> };
     assert.equal(listData.emails.length, 1);
     assert.equal(listData.emails[0].subject, 'Cloudflare Worker Mail');
+
+    const rawMime = [
+      'From: "OTP Service" <otp@example.com>',
+      'To: rawtest@tempmail.local',
+      'Subject: =?UTF-8?B?TcOjIHjDoWMgdGjhu7Fj?= 482915',
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=UTF-8',
+      'Content-Transfer-Encoding: quoted-printable',
+      '',
+      '<p>M=C3=A3 c=E1=BB=A7a b=E1=BA=A1n l=C3=A0 <strong>482915</strong></p>',
+    ].join('\r\n');
+
+    const rawRes = await fetch(`http://127.0.0.1:${TEST_HTTP_PORT}/api/inbound/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        to: 'rawtest@tempmail.local',
+        from: 'otp@example.com',
+        raw: rawMime,
+      }),
+    });
+    assert.equal(rawRes.status, 201);
+    const { id: rawId } = (await rawRes.json()) as { id: string };
+    const rawDetailRes = await fetch(`http://127.0.0.1:${TEST_HTTP_PORT}/api/emails/${rawId}`);
+    const rawDetail = (await rawDetailRes.json()) as {
+      subject: string;
+      htmlBody: string;
+      fromName: string;
+    };
+    assert.equal(rawDetail.fromName, 'OTP Service');
+    assert.equal(rawDetail.subject, 'Mã xác thực 482915');
+    assert.match(rawDetail.htmlBody, /Mã của bạn là <strong>482915<\/strong>/);
   });
 
   it('enforces security headers and input validation', async () => {

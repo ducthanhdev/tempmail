@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { simpleParser } from 'mailparser';
 import nodemailer from 'nodemailer';
 import type { AppConfig } from '../config.js';
 import type { TempmailDb } from '../db.js';
@@ -196,6 +197,7 @@ export function registerApiRoutes(
       subject?: string;
       text?: string;
       html?: string;
+      raw?: string;
     };
   }>(
     '/api/inbound/webhook',
@@ -216,27 +218,43 @@ export function registerApiRoutes(
         return reply.code(401).send({ error: 'Unauthorized' });
       }
 
-    const { to, from, fromName, subject, text, html } = request.body || {};
-    if (!to || !from) {
-      return reply.code(400).send({ error: 'Missing "to" or "from"' });
-    }
+      const { to, from, fromName, subject, text, html, raw } = request.body || {};
+      if (!to || !from) {
+        return reply.code(400).send({ error: 'Missing "to" or "from"' });
+      }
 
-    const domain = to.split('@')[1]?.toLowerCase();
-    if (!domain || !config.allowedDomains.includes(domain)) {
-      return reply.code(403).send({ error: 'Domain not allowed' });
-    }
+      const domain = to.split('@')[1]?.toLowerCase();
+      if (!domain || !config.allowedDomains.includes(domain)) {
+        return reply.code(403).send({ error: 'Domain not allowed' });
+      }
 
-    const summary = db.saveEmail({
-      inboxAddress: to,
-      fromAddress: from,
-      fromName: fromName || from.split('@')[0] || 'Unknown',
-      subject: subject || '(No Subject)',
-      textBody: text || '',
-      htmlBody: html || '',
-      ttlMinutes: config.inboxTtlMinutes,
+      let resolvedFromAddress = from;
+      let resolvedFromName = fromName || from.split('@')[0] || 'Unknown';
+      let resolvedSubject = subject || '(No Subject)';
+      let resolvedText = text || '';
+      let resolvedHtml = html || '';
+
+      if (raw && typeof raw === 'string') {
+        const parsed = await simpleParser(raw);
+        const fromObj = parsed.from?.value?.[0];
+        resolvedFromAddress = fromObj?.address || from;
+        resolvedFromName = fromObj?.name || resolvedFromName;
+        resolvedSubject = parsed.subject || resolvedSubject;
+        resolvedText = parsed.text || '';
+        resolvedHtml = typeof parsed.html === 'string' ? parsed.html : '';
+      }
+
+      const summary = db.saveEmail({
+        inboxAddress: to,
+        fromAddress: resolvedFromAddress,
+        fromName: resolvedFromName,
+        subject: resolvedSubject,
+        textBody: resolvedText,
+        htmlBody: resolvedHtml,
+        ttlMinutes: config.inboxTtlMinutes,
+      });
+      emailEvents.emitNewEmail(to, summary);
+
+      return reply.code(201).send({ id: summary.id });
     });
-    emailEvents.emitNewEmail(to, summary);
-
-    return reply.code(201).send({ id: summary.id });
-  });
 }
