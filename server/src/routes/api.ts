@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import nodemailer from 'nodemailer';
 import type { AppConfig } from '../config.js';
@@ -12,6 +13,14 @@ function generateRandomLocalPart(): string {
   const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
   const num = Math.floor(100 + Math.random() * 900);
   return `${adj}-${noun}-${num}`;
+}
+
+function isSecretValid(provided: unknown, expected: string): boolean {
+  if (typeof provided !== 'string' || !expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function registerApiRoutes(
@@ -33,7 +42,17 @@ export function registerApiRoutes(
 
   app.post<{
     Body: { customName?: string; domain?: string; randomDomain?: boolean };
-  }>('/api/inboxes', async (request, reply) => {
+  }>(
+    '/api/inboxes',
+    {
+      config: {
+        rateLimit: {
+          max: 20,
+          timeWindow: '1 minute',
+        },
+      },
+    },
+    async (request, reply) => {
     const { customName, domain, randomDomain } = request.body || {};
 
     let selectedDomain = config.allowedDomains[0];
@@ -54,8 +73,8 @@ export function registerApiRoutes(
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9._-]/g, '');
-      if (!sanitized) {
-        return reply.code(400).send({ error: 'Invalid custom email name' });
+      if (!sanitized || sanitized.length < 2 || sanitized.length > 40) {
+        return reply.code(400).send({ error: 'Custom email name must be 2–40 valid characters' });
       }
       localPart = sanitized;
     }
@@ -178,11 +197,24 @@ export function registerApiRoutes(
       text?: string;
       html?: string;
     };
-  }>('/api/inbound/webhook', async (request, reply) => {
-    const secret = request.headers['x-webhook-secret'];
-    if (secret !== config.webhookSecret) {
-      return reply.code(401).send({ error: 'Unauthorized' });
-    }
+  }>(
+    '/api/inbound/webhook',
+    {
+      config: {
+        rateLimit: {
+          max: 300,
+          timeWindow: '1 minute',
+        },
+      },
+    },
+    async (request, reply) => {
+      if (config.isProd && config.webhookSecret === 'change-me-in-prod') {
+        return reply.code(503).send({ error: 'Webhook secret is not configured for production' });
+      }
+      const secret = request.headers['x-webhook-secret'];
+      if (!isSecretValid(secret, config.webhookSecret)) {
+        return reply.code(401).send({ error: 'Unauthorized' });
+      }
 
     const { to, from, fromName, subject, text, html } = request.body || {};
     if (!to || !from) {

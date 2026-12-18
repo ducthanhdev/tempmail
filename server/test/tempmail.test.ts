@@ -149,4 +149,18 @@ describe('min-tempmail integration', async () => {
     assert.equal(listData.emails.length, 1);
     assert.equal(listData.emails[0].subject, 'Cloudflare Worker Mail');
   });
+
+  it('enforces security headers and input validation', async () => {
+    const healthRes = await fetch(`http://127.0.0.1:${TEST_HTTP_PORT}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok(healthRes.headers.get('x-ratelimit-limit'));
+
+    const tooLongRes = await fetch(`http://127.0.0.1:${TEST_HTTP_PORT}/api/inboxes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customName: 'a'.repeat(41), domain: 'tempmail.local' }),
+    });
+    assert.equal(tooLongRes.status, 400);
+  });
 });

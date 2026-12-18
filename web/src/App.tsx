@@ -564,7 +564,7 @@ export default function App() {
                     <iframe
                       title="Email content"
                       sandbox=""
-                      srcDoc={selectedEmail.htmlBody}
+                      srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"></head><body>${selectedEmail.htmlBody}</body></html>`}
                       className="w-full h-full min-h-[380px] border-0 bg-white"
                     />
                   ) : (

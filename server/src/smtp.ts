@@ -7,15 +7,17 @@ export interface SmtpServerOptions {
   port: number;
   allowedDomains: string[];
   ttlMinutes: number;
+  maxEmailBytes: number;
   db: TempmailDb;
 }
 
 export function createSmtpServer(options: SmtpServerOptions): SMTPServer {
-  const { allowedDomains, ttlMinutes, db } = options;
+  const { allowedDomains, ttlMinutes, maxEmailBytes, db } = options;
 
   const server = new SMTPServer({
     authOptional: true,
     disabledCommands: ['AUTH', 'STARTTLS'],
+    size: maxEmailBytes,
     onRcptTo(address, _session, callback) {
       const domain = address.address.split('@')[1]?.toLowerCase();
       if (!domain || !allowedDomains.includes(domain)) {
