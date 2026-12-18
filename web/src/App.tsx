@@ -352,6 +352,47 @@ export default function App() {
               <div className="font-mono-id text-[12px] font-medium text-[#131416] break-all leading-snug">
                 {inbox?.address || 'Generating...'}
               </div>
+              {editingCustom && (
+                <form onSubmit={handleCustomSubmit} className="mt-2.5 flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="text"
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="custom-name"
+                      className="min-w-0 flex-1 h-7 px-2 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[12px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
+                      autoFocus
+                    />
+                    <span className="text-[#5d5f60] font-mono-id text-[12px] shrink-0">@</span>
+                  </div>
+                  <select
+                    value={customDomain}
+                    onChange={(e) => setCustomDomain(e.target.value)}
+                    className="w-full h-7 px-2 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[12px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
+                  >
+                    {domains.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="submit"
+                      className="flex-1 h-7 rounded-[6px] bg-[#1b6c80] hover:bg-[#155768] text-white text-[12px] font-medium cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCustom(false)}
+                      className="flex-1 h-7 rounded-[6px] bg-[#ebedee] hover:bg-[#dfe2e5] text-[#131416] text-[12px] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
               <div className="mt-2.5 flex items-center gap-1.5">
                 <button
                   onClick={handleCopy}
@@ -439,56 +480,20 @@ export default function App() {
         {/* Main Inset White Sheet (16px radius, 1px #e8eaec border, 8px inset, NO shadow) */}
         <main className="flex-1 bg-white border border-[#e8eaec] lg:rounded-[16px] lg:mr-2 lg:mb-2 flex flex-col overflow-hidden min-h-[540px]">
           {/* Sheet Title Row */}
-          <div className="px-6 py-4 border-b border-[#f0f1f2] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <h1 className="text-[20px] font-semibold tracking-tight text-[#131416]">Inbox</h1>
-              <span className="text-[12px] font-mono-id tabular-nums px-2 py-0.5 rounded-[6px] bg-[#f4f6f8] text-[#5d5f60] border border-[#e8eaec]">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#f0f1f2] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h1 className="text-[18px] sm:text-[20px] font-semibold tracking-tight text-[#131416]">
+                Inbox
+              </h1>
+              <span className="whitespace-nowrap text-[12px] font-mono-id tabular-nums px-2 py-0.5 rounded-[6px] bg-[#f4f6f8] text-[#5d5f60] border border-[#e8eaec]">
                 {filteredEmails.length} {filteredEmails.length === 1 ? 'message' : 'messages'}
               </span>
-              {!editingCustom ? (
-                <span className="hidden sm:inline-flex items-center text-[13px] font-mono-id text-[#5d5f60] truncate">
-                  {currentLocalPart}@{currentDomain}
-                </span>
-              ) : (
-                <form onSubmit={handleCustomSubmit} className="flex flex-wrap items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    placeholder="custom-name"
-                    className="h-8 px-2.5 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[13px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
-                    autoFocus
-                  />
-                  <span className="text-[#5d5f60] font-mono-id text-[13px]">@</span>
-                  <select
-                    value={customDomain}
-                    onChange={(e) => setCustomDomain(e.target.value)}
-                    className="h-8 px-2 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[13px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
-                  >
-                    {domains.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className="h-8 px-3 rounded-[6px] bg-[#1b6c80] hover:bg-[#155768] text-white text-[12px] font-medium cursor-pointer"
-                  >
-                    Apply
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingCustom(false)}
-                    className="h-8 px-2.5 rounded-[6px] bg-[#ebedee] hover:bg-[#dfe2e5] text-[#131416] text-[12px] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </form>
-              )}
+              <span className="hidden sm:inline-flex items-center text-[13px] font-mono-id text-[#5d5f60] truncate">
+                {currentLocalPart}@{currentDomain}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => inbox && fetchEmails(inbox.address)}
                 disabled={!inbox || refreshing}
@@ -505,6 +510,18 @@ export default function App() {
             </div>
           </div>
 
+          {/* Mobile Search Bar */}
+          <div className="md:hidden px-4 py-2.5 border-b border-[#f0f1f2] relative flex items-center">
+            <Search className="w-3.5 h-3.5 text-[#5d5f60] absolute left-7 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter inbox..."
+              className="w-full h-8 pl-8 pr-3 bg-[#f4f6f8] border border-[#e8eaec] rounded-[6px] text-[13px] text-[#131416] placeholder:text-[#8a8d91] focus:outline-none focus:border-[#1b6c80]"
+            />
+          </div>
+
           {error && (
             <div className="mx-6 mt-4 text-[13px] text-[#831c1e] bg-[#ffedea] border border-[#f5c2c0] rounded-[6px] px-3 py-2">
               {error}
@@ -516,7 +533,7 @@ export default function App() {
             {/* Message List */}
             <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#f0f1f2] flex flex-col overflow-y-auto divide-y divide-[#f0f1f2]">
               {filteredEmails.length === 0 ? (
-                <div className="flex-1 min-h-[320px] flex flex-col items-center justify-center text-center p-8">
+                <div className="flex-1 min-h-[180px] lg:min-h-[320px] flex flex-col items-center justify-center text-center p-6 sm:p-8">
                   <Inbox className="w-8 h-8 text-[#cdced1] mb-3" />
                   <p className="text-[14px] font-medium text-[#131416]">
                     {searchQuery ? 'No matching emails' : 'Waiting for incoming mail'}
@@ -580,7 +597,7 @@ export default function App() {
             </div>
 
             {/* Message Reader */}
-            <div className="lg:col-span-7 flex flex-col min-h-[380px] bg-white">
+            <div className="lg:col-span-7 flex flex-col min-h-[220px] lg:min-h-[380px] bg-white">
               {!selectedEmail ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
                   <ShieldCheck className="w-8 h-8 text-[#cdced1] mb-3" />
