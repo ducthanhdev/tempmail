@@ -56,6 +56,7 @@ export default function App() {
   const [customDomain, setCustomDomain] = useState('tempmail.local');
   const [countdown, setCountdown] = useState('60:00');
   const [sendingTest, setSendingTest] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const rememberAddress = useCallback((address: string) => {
@@ -115,11 +116,20 @@ export default function App() {
   );
 
   const fetchEmails = useCallback(async (address: string) => {
-    const res = await fetch(`/api/inboxes/${encodeURIComponent(address)}/emails`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data.inbox) setInbox(data.inbox);
-    setEmails(data.emails || []);
+    setRefreshing(true);
+    const minSpin = new Promise((r) => setTimeout(r, 450));
+    try {
+      const [res] = await Promise.all([
+        fetch(`/api/inboxes/${encodeURIComponent(address)}/emails`),
+        minSpin,
+      ]);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.inbox) setInbox(data.inbox);
+      setEmails(data.emails || []);
+    } finally {
+      setRefreshing(false);
+    }
   }, []);
 
   // Bootstrap domains & initial inbox
@@ -463,10 +473,15 @@ export default function App() {
               </div>
               <button
                 onClick={() => inbox && fetchEmails(inbox.address)}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+                disabled={!inbox || refreshing}
+                className="p-1.5 rounded-lg hover:bg-slate-800 disabled:opacity-60 text-slate-400 hover:text-slate-200 transition cursor-pointer"
                 title="Refresh"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw
+                  className={`w-4 h-4 transition-colors ${
+                    refreshing ? 'animate-spin text-indigo-400' : ''
+                  }`}
+                />
               </button>
             </div>
 
