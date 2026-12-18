@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+:root {
+  --ground: #f6f8fa;
+  --surface: #ffffff;
+  --raised: #f4f6f8;
+  --active: #ebedee;
+  --border: #e8eaec;
+  --rule: #f0f1f2;
+  --control: #cdced1;
+  --text: #131416;
+  --muted: #5d5f60;
+  --accent: #1b6c80;
+  --positive: #1e7b4f;
+  --negative: #c4242a;
+}
+
+body {
+  font-family: "IBM Plex Sans", Inter, system-ui, -apple-system, sans-serif;
+  background-color: var(--ground);
+  color: var(--text);
+}
+
+.font-mono-id {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
