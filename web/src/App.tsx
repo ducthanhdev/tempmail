@@ -296,21 +296,20 @@ export default function App() {
   const msgLabel = filteredEmails.length === 1 ? t.messageSingular : t.messagePlural;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f1f5f9] text-slate-900">
-      {/* HERO SECTION with Car Background */}
-      <div className="relative bg-slate-950 text-white overflow-hidden">
-        {/* Automotive Background Image */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
-          style={{ backgroundImage: "url('/car-bg.jpg')" }}
-          aria-hidden="true"
-        />
-        {/* Layered Dark Scrim for High Readability */}
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/60 to-slate-950/90"
-          aria-hidden="true"
-        />
+    <div className="min-h-screen flex flex-col text-white relative">
+      {/* FULL-VIEWPORT UNIFIED CAR BACKGROUND */}
+      <div
+        className="fixed inset-0 -z-20 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/car-bg.jpg')" }}
+        aria-hidden="true"
+      />
+      <div
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/65 via-slate-950/72 to-slate-950/90"
+        aria-hidden="true"
+      />
 
+      {/* TOP SECTION */}
+      <div className="relative">
         {/* Top Navbar */}
         <header className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 shrink-0">
@@ -391,7 +390,7 @@ export default function App() {
         </header>
 
         {/* CENTERED MAIL GENERATOR */}
-        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20 sm:pb-24 text-center">
+        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-10 sm:pb-12 text-center">
           <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white drop-shadow-sm">
             {t.heroTitle}
           </h1>
@@ -569,17 +568,17 @@ export default function App() {
         </section>
       </div>
 
-      {/* INBOX & MESSAGE READER */}
-      <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-10 flex-1 flex flex-col pb-12">
-        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/5 overflow-hidden flex flex-col flex-1 min-h-[480px]">
+      {/* INBOX & MESSAGE READER (Unified Dark Glass) */}
+      <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 flex-1 flex flex-col pb-12">
+        <div className="bg-slate-950/65 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl shadow-black/40 overflow-hidden flex flex-col flex-1 min-h-[480px]">
           {/* Inbox Header */}
-          <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <div className="px-4 sm:px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-slate-900/50">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/25 text-sky-300 flex items-center justify-center shrink-0">
                 <Inbox className="w-4 h-4" />
               </div>
-              <h2 className="text-[17px] font-semibold text-slate-900">{t.inbox}</h2>
-              <span className="whitespace-nowrap text-xs font-mono-id tabular-nums px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-medium">
+              <h2 className="text-[17px] font-semibold text-white">{t.inbox}</h2>
+              <span className="whitespace-nowrap text-xs font-mono-id tabular-nums px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-slate-200 font-medium">
                 {filteredEmails.length} {msgLabel}
               </span>
             </div>
@@ -592,17 +591,17 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full h-9 pl-8 pr-3 bg-white border border-slate-300 rounded-xl text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+                  className="w-full h-9 pl-8 pr-3 bg-slate-900/80 border border-white/15 rounded-xl text-[13px] text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-400"
                 />
               </div>
 
               <button
                 onClick={() => inbox && fetchEmails(inbox.address)}
                 disabled={!inbox || refreshing}
-                className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition shrink-0 cursor-pointer"
+                className="h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition shrink-0 cursor-pointer"
                 title={t.refresh}
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-sky-300' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-sky-300' : 'text-slate-200'}`} />
                 <span className="hidden sm:inline">{t.refresh}</span>
               </button>
             </div>
@@ -611,14 +610,14 @@ export default function App() {
           {/* Split List + Reader */}
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
             {/* Message List */}
-            <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col overflow-y-auto divide-y divide-slate-100">
+            <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col overflow-y-auto divide-y divide-white/10">
               {filteredEmails.length === 0 ? (
                 <div className="flex-1 min-h-[190px] lg:min-h-[340px] flex flex-col items-center justify-center text-center p-6 sm:p-8">
-                  <Inbox className="w-9 h-9 text-slate-300 mb-3" />
-                  <p className="text-sm font-semibold text-slate-700">
+                  <Inbox className="w-9 h-9 text-slate-500 mb-3" />
+                  <p className="text-sm font-semibold text-slate-200">
                     {searchQuery ? t.emptyFilteredTitle : t.emptyTitle}
                   </p>
-                  <p className="text-xs text-slate-500 mt-1 max-w-[270px]">
+                  <p className="text-xs text-slate-400 mt-1 max-w-[270px]">
                     {searchQuery
                       ? t.emptyFilteredHint
                       : !isProd
@@ -634,38 +633,38 @@ export default function App() {
                       key={item.id}
                       onClick={() => setSelectedId(item.id)}
                       className={`px-5 py-3.5 cursor-pointer transition group relative ${
-                        active ? 'bg-sky-50/80' : 'hover:bg-slate-50'
+                        active ? 'bg-sky-500/15' : 'hover:bg-white/5'
                       }`}
                     >
                       {active && (
                         <span className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#0ea5e9] to-[#2563eb]" />
                       )}
                       <div className="flex items-start gap-3">
-                        <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-full bg-white/10 border border-white/10 text-sky-200 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
                           {senderInitial(item.fromName, item.fromAddress)}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[13px] font-semibold text-slate-900 truncate">
+                            <span className="text-[13px] font-semibold text-white truncate">
                               {item.fromName || item.fromAddress}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <span className="text-[11px] font-mono-id tabular-nums text-slate-500">
+                              <span className="text-[11px] font-mono-id tabular-nums text-slate-400">
                                 {formatTime(item.receivedAt)}
                               </span>
                               <button
                                 onClick={(e) => handleDeleteEmail(item.id, e)}
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition cursor-pointer"
                                 title={t.deleteTitle}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                          <div className="text-[13px] font-medium text-slate-800 truncate mt-0.5">
+                          <div className="text-[13px] font-medium text-slate-100 truncate mt-0.5">
                             {item.subject}
                           </div>
-                          <div className="text-xs text-slate-500 truncate mt-0.5">
+                          <div className="text-xs text-slate-400 truncate mt-0.5">
                             {item.preview || t.noPreview}
                           </div>
                         </div>
@@ -677,29 +676,29 @@ export default function App() {
             </div>
 
             {/* Message Reader */}
-            <div className="lg:col-span-7 flex flex-col min-h-[240px] lg:min-h-[380px] bg-white">
+            <div className="lg:col-span-7 flex flex-col min-h-[240px] lg:min-h-[380px]">
               {!selectedEmail ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-6 sm:p-8">
-                  <ShieldCheck className="w-9 h-9 text-slate-300 mb-3" />
-                  <p className="text-sm font-semibold text-slate-700">{t.selectTitle}</p>
-                  <p className="text-xs text-slate-500 mt-1 max-w-[300px]">{t.selectHint}</p>
+                  <ShieldCheck className="w-9 h-9 text-slate-500 mb-3" />
+                  <p className="text-sm font-semibold text-slate-200">{t.selectTitle}</p>
+                  <p className="text-xs text-slate-400 mt-1 max-w-[300px]">{t.selectHint}</p>
                 </div>
               ) : (
                 <>
-                  <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-col gap-2">
+                  <div className="px-5 sm:px-6 py-4 border-b border-white/10 flex flex-col gap-2 bg-slate-900/40">
                     <div className="flex items-start justify-between gap-4">
-                      <h3 className="text-[18px] font-semibold text-slate-900 leading-snug">
+                      <h3 className="text-[18px] font-semibold text-white leading-snug">
                         {selectedEmail.subject}
                       </h3>
 
-                      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
+                      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900/90 border border-white/15 shrink-0">
                         {selectedEmail.htmlBody && (
                           <button
                             onClick={() => setViewMode('html')}
                             className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition ${
                               viewMode === 'html'
-                                ? 'bg-white text-sky-700 shadow-sm'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white'
+                                : 'text-slate-300 hover:text-white'
                             }`}
                           >
                             {t.htmlTab}
@@ -709,8 +708,8 @@ export default function App() {
                           onClick={() => setViewMode('text')}
                           className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition ${
                             viewMode === 'text'
-                              ? 'bg-white text-sky-700 shadow-sm'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white'
+                              : 'text-slate-300 hover:text-white'
                           }`}
                         >
                           {t.textTab}
@@ -718,9 +717,9 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                       <span>
-                        {t.from}: <strong className="text-slate-800">{selectedEmail.fromName}</strong>{' '}
+                        {t.from}: <strong className="text-slate-100">{selectedEmail.fromName}</strong>{' '}
                         <span className="font-mono-id">&lt;{selectedEmail.fromAddress}&gt;</span>
                       </span>
                       <span className="font-mono-id tabular-nums">
@@ -729,16 +728,18 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex-1 overflow-auto bg-white">
+                  <div className="flex-1 overflow-auto">
                     {viewMode === 'html' && selectedEmail.htmlBody ? (
-                      <iframe
-                        title="Email content"
-                        sandbox=""
-                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"></head><body style="margin:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">${selectedEmail.htmlBody}</body></html>`}
-                        className="w-full h-full min-h-[400px] border-0 bg-white"
-                      />
+                      <div className="p-4 h-full min-h-[400px]">
+                        <iframe
+                          title="Email content"
+                          sandbox=""
+                          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"></head><body style="margin:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;background:#ffffff;">${selectedEmail.htmlBody}</body></html>`}
+                          className="w-full h-full min-h-[380px] rounded-xl border border-white/10 bg-white"
+                        />
+                      </div>
                     ) : (
-                      <pre className="p-6 text-[13px] font-mono-id whitespace-pre-wrap break-words text-slate-800 leading-relaxed">
+                      <pre className="p-6 text-[13px] font-mono-id whitespace-pre-wrap break-words text-slate-100 leading-relaxed">
                         {selectedEmail.textBody || t.emptyBody}
                       </pre>
                     )}
@@ -751,7 +752,7 @@ export default function App() {
       </main>
 
       {/* FOOTER */}
-      <footer className="bg-slate-900 text-slate-400 border-t border-slate-800">
+      <footer className="relative z-10 bg-slate-950/50 backdrop-blur-md text-slate-400 border-t border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <span>{t.footerRights}</span>
           <div className="flex flex-wrap items-center justify-center gap-4">
