@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  Clock,
   Copy,
   Edit3,
+  Globe,
   Inbox,
   RefreshCw,
   Search,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Shuffle,
   Trash2,
 } from 'lucide-react';
+import { detectInitialLang, TRANSLATIONS, type Lang } from './i18n';
+import TermsModal from './components/TermsModal';
 import type { EmailDetail, EmailSummary, InboxRecord } from './types';
 
 const RECENT_STORAGE_KEY = 'min_tempmail_recent';
 const MAX_RECENT = 5;
+const LANG_OPTIONS: Lang[] = ['vi', 'en', 'ru'];
 
 function formatCountdown(expiresAt: number): string {
   const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
@@ -43,6 +49,9 @@ function senderInitial(name: string, address: string): string {
 }
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(detectInitialLang);
+  const t = TRANSLATIONS[lang];
+
   const [domains, setDomains] = useState<string[]>(['tempmail.local']);
   const [isProd, setIsProd] = useState(false);
   const [inbox, setInbox] = useState<InboxRecord | null>(null);
@@ -61,7 +70,17 @@ export default function App() {
   const [countdown, setCountdown] = useState('60:00');
   const [sendingTest, setSendingTest] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSetLang = (next: Lang) => {
+    setLang(next);
+    try {
+      localStorage.setItem('min_tempmail_lang', next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const rememberAddress = useCallback((address: string) => {
     localStorage.setItem('min_tempmail_address', address);
@@ -82,7 +101,7 @@ export default function App() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error || 'Failed to create inbox');
+        setError(data.error || t.errorCreateInbox);
         return;
       }
       const created: InboxRecord = await res.json();
@@ -95,7 +114,7 @@ export default function App() {
       setEditingCustom(false);
       setCustomName('');
     },
-    [domains, rememberAddress]
+    [domains, rememberAddress, t.errorCreateInbox]
   );
 
   const switchToAddress = useCallback(
@@ -236,7 +255,7 @@ export default function App() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error || 'Failed to send test email');
+        setError(data.error || t.errorSendTest);
       }
     } finally {
       setSendingTest(false);
@@ -274,276 +293,337 @@ export default function App() {
 
   const currentLocalPart = inbox?.address.split('@')[0] || '';
   const currentDomain = inbox?.address.split('@')[1] || customDomain;
+  const msgLabel = filteredEmails.length === 1 ? t.messageSingular : t.messagePlural;
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] text-[#131416] flex flex-col">
-      {/* Top 48px Chrome Bar (No bottom border rule per Framed Sheet) */}
-      <header className="h-12 px-4 lg:px-5 flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-2.5 lg:w-[212px] shrink-0">
-          {/* Custom SVG monogram mark */}
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="text-[#1b6c80] shrink-0"
-          >
-            <rect x="2.5" y="4.5" width="19" height="15" rx="3" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M3.5 6.5L12 13L20.5 6.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          <span className="font-semibold text-[15px] tracking-tight text-[#131416]">
-            min-tempmail
-          </span>
-          <span
-            className={`ml-1 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full ${
-              sseConnected
-                ? 'bg-[#dcfae5] text-[#04250e]'
-                : 'bg-[#ebedee] text-[#5d5f60]'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                sseConnected ? 'bg-[#1e7b4f]' : 'bg-[#8a8d91]'
-              }`}
-            />
-            {sseConnected ? 'Live' : 'Sync'}
-          </span>
-        </div>
+    <div className="min-h-screen flex flex-col bg-[#f1f5f9] text-slate-900">
+      {/* HERO SECTION with Car Background */}
+      <div className="relative bg-slate-950 text-white overflow-hidden">
+        {/* Automotive Background Image */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
+          style={{ backgroundImage: "url('/car-bg.jpg')" }}
+          aria-hidden="true"
+        />
+        {/* Layered Dark Scrim for High Readability */}
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/60 to-slate-950/90"
+          aria-hidden="true"
+        />
 
-        {/* Centered Search Input inside Chrome Bar */}
-        <div className="hidden md:flex flex-1 max-w-[460px] items-center relative">
-          <Search className="w-3.5 h-3.5 text-[#5d5f60] absolute left-3 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter inbox by sender or subject..."
-            className="w-full h-8 pl-8 pr-3 bg-white border border-[#e8eaec] rounded-[6px] text-[13px] text-[#131416] placeholder:text-[#8a8d91] focus:outline-none focus:border-[#1b6c80]"
-          />
-        </div>
+        {/* Top Navbar */}
+        <header className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#2563eb] flex items-center justify-center shadow-lg shadow-sky-500/25">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="text-white"
+              >
+                <rect x="2.5" y="4.5" width="19" height="15" rx="3" stroke="currentColor" strokeWidth="2" />
+                <path d="M3.5 6.5L12 13L20.5 6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-[16px] tracking-tight text-white">
+                min-tempmail
+              </span>
+              <span
+                className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                  sseConnected
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                    : 'bg-white/10 text-slate-300 border-white/15'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    sseConnected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
+                  }`}
+                />
+                {sseConnected ? t.live : t.connecting}
+              </span>
+            </div>
+          </div>
 
-        {/* Right Actions */}
-        <div className="flex items-center gap-2 shrink-0">
-          {!isProd && (
+          <div className="flex items-center gap-2">
+            {/* Rules & Terms Button */}
             <button
-              onClick={handleSendTest}
-              disabled={!inbox || sendingTest}
-              className="h-8 px-3 rounded-[6px] bg-[#1b6c80] hover:bg-[#155768] disabled:opacity-50 text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition cursor-pointer"
+              onClick={() => setTermsOpen(true)}
+              className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-[13px] font-medium inline-flex items-center gap-1.5 backdrop-blur-md transition cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" />
-              {sendingTest ? 'Sending...' : 'Send Test'}
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">{t.rulesButton}</span>
             </button>
-          )}
-          <span className="text-[12px] font-mono-id tabular-nums text-[#5d5f60] bg-[#ebedee] px-2.5 h-7 inline-flex items-center rounded-[6px]">
-            TTL {countdown}
-          </span>
-        </div>
-      </header>
 
-      {/* Main L-Frame Body: Left Sidebar + Inset White Sheet */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Left Sidebar (228px on desktop, no divider line against top bar) */}
-        <aside className="lg:w-[228px] shrink-0 px-4 pb-4 lg:py-2 flex flex-col gap-5">
-          {/* Active Address Summary */}
-          <div>
-            <div className="text-[11px] font-medium text-[#5d5f60] mb-1.5">Active address</div>
-            <div className="bg-white border border-[#e8eaec] rounded-[8px] p-2.5">
-              <div className="font-mono-id text-[12px] font-medium text-[#131416] break-all leading-snug">
-                {inbox?.address || 'Generating...'}
-              </div>
-              {editingCustom && (
-                <form onSubmit={handleCustomSubmit} className="mt-2.5 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="text"
-                      value={customName}
-                      onChange={(e) => setCustomName(e.target.value)}
-                      placeholder="custom-name"
-                      className="min-w-0 flex-1 h-7 px-2 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[12px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
-                      autoFocus
-                    />
-                    <span className="text-[#5d5f60] font-mono-id text-[12px] shrink-0">@</span>
-                  </div>
-                  <select
-                    value={customDomain}
-                    onChange={(e) => setCustomDomain(e.target.value)}
-                    className="w-full h-7 px-2 bg-[#f4f6f8] border border-[#cdced1] rounded-[6px] text-[12px] font-mono-id focus:outline-none focus:border-[#1b6c80]"
-                  >
-                    {domains.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="submit"
-                      className="flex-1 h-7 rounded-[6px] bg-[#1b6c80] hover:bg-[#155768] text-white text-[12px] font-medium cursor-pointer"
-                    >
-                      Apply
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingCustom(false)}
-                      className="flex-1 h-7 rounded-[6px] bg-[#ebedee] hover:bg-[#dfe2e5] text-[#131416] text-[12px] cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-              <div className="mt-2.5 flex items-center gap-1.5">
+            {/* Dev Test Button */}
+            {!isProd && (
+              <button
+                onClick={handleSendTest}
+                disabled={!inbox || sendingTest}
+                className="h-9 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">{sendingTest ? t.sending : t.sendTest}</span>
+              </button>
+            )}
+
+            {/* 3-Language Switcher (VI | EN | RU) */}
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-900/70 border border-white/15 backdrop-blur-md">
+              <Globe className="w-3.5 h-3.5 text-slate-400 ml-2 mr-1 hidden sm:block" />
+              {LANG_OPTIONS.map((code) => (
                 <button
-                  onClick={handleCopy}
-                  disabled={!inbox}
-                  className="flex-1 h-7 rounded-[6px] bg-[#131416] hover:bg-[#2a2c30] disabled:opacity-50 text-white text-[12px] font-medium inline-flex items-center justify-center gap-1 transition cursor-pointer"
-                >
-                  {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-                <button
-                  onClick={() => createInbox(undefined, currentDomain)}
-                  title="New random address"
-                  className="h-7 w-7 rounded-[6px] bg-[#ebedee] hover:bg-[#dfe2e5] text-[#131416] inline-flex items-center justify-center transition cursor-pointer"
-                >
-                  <Shuffle className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => setEditingCustom((v) => !v)}
-                  title="Customize address"
-                  className={`h-7 w-7 rounded-[6px] inline-flex items-center justify-center transition cursor-pointer ${
-                    editingCustom
-                      ? 'bg-[#1b6c80] text-white'
-                      : 'bg-[#ebedee] hover:bg-[#dfe2e5] text-[#131416]'
+                  key={code}
+                  onClick={() => handleSetLang(code)}
+                  className={`h-7 px-2.5 rounded-[9px] text-xs font-semibold transition cursor-pointer ${
+                    lang === code
+                      ? 'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] text-white shadow-sm'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
+                  {code.toUpperCase()}
                 </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* CENTERED MAIL GENERATOR */}
+        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20 sm:pb-24 text-center">
+          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white drop-shadow-sm">
+            {t.heroTitle}
+          </h1>
+          <p className="mt-2.5 text-sm sm:text-base text-slate-200/90 max-w-xl mx-auto">
+            {t.heroSubtitle}
+          </p>
+
+          {/* Centered Generator Card */}
+          <div className="mt-7 max-w-2xl mx-auto bg-slate-950/70 backdrop-blur-xl border border-white/15 rounded-2xl p-5 sm:p-7 shadow-2xl shadow-black/40 text-left">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-300">
+                {t.yourEmailLabel}
+              </span>
+              {inbox && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono-id tabular-nums px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-sky-200">
+                  <Clock className="w-3.5 h-3.5 text-sky-400" />
+                  {t.ttlPrefix} {countdown}
+                </span>
+              )}
+            </div>
+
+            {/* Email Display Box OR Custom Form */}
+            {!editingCustom ? (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-900/90 border border-white/15 rounded-xl px-4 py-3.5">
+                <div className="flex-1 min-w-0 flex items-center justify-center sm:justify-start gap-1 flex-wrap">
+                  <span className="font-mono-id text-lg sm:text-2xl font-semibold text-white break-all">
+                    {inbox ? currentLocalPart : t.generating}
+                  </span>
+                  {inbox && (
+                    <>
+                      <span className="font-mono-id text-lg sm:text-2xl text-slate-400">@</span>
+                      {domains.length > 1 ? (
+                        <select
+                          aria-label="Select domain"
+                          value={currentDomain}
+                          onChange={(e) => handleDomainSwitch(e.target.value)}
+                          className="bg-slate-800 border border-white/15 hover:border-sky-400 rounded-lg px-2 py-1 font-mono-id text-base sm:text-xl font-semibold text-sky-300 focus:outline-none focus:border-sky-400 cursor-pointer"
+                        >
+                          {domains.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="font-mono-id text-lg sm:text-2xl font-semibold text-sky-300">
+                          {currentDomain}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
-
-          {/* Domain Selector */}
-          <div>
-            <div className="text-[11px] font-medium text-[#5d5f60] mb-1.5">
-              Domains ({domains.length})
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {domains.map((dom) => {
-                const active = dom === currentDomain;
-                return (
+            ) : (
+              <form onSubmit={handleCustomSubmit} className="flex flex-col gap-2.5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="text"
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder={t.customPlaceholder}
+                    className="flex-1 h-12 px-4 rounded-xl bg-slate-900 border border-white/20 text-white font-mono-id text-base placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+                    autoFocus
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono-id text-slate-400 text-lg">@</span>
+                    <select
+                      value={customDomain}
+                      onChange={(e) => setCustomDomain(e.target.value)}
+                      className="flex-1 sm:flex-none h-12 px-3 rounded-xl bg-slate-900 border border-white/20 text-sky-300 font-mono-id text-sm focus:outline-none focus:border-sky-400"
+                    >
+                      {domains.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 justify-end">
                   <button
-                    key={dom}
-                    onClick={() => handleDomainSwitch(dom)}
-                    className={`w-full text-left px-2.5 h-8 rounded-[6px] text-[13px] font-mono-id flex items-center justify-between transition cursor-pointer ${
-                      active
-                        ? 'bg-[#ebedee] text-[#131416] font-medium'
-                        : 'text-[#5d5f60] hover:bg-[#ebedee]/60 hover:text-[#131416]'
-                    }`}
+                    type="button"
+                    onClick={() => setEditingCustom(false)}
+                    className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition cursor-pointer"
                   >
-                    <span className="truncate">@{dom}</span>
-                    {active && <span className="w-1.5 h-1.5 rounded-full bg-[#1b6c80] shrink-0" />}
+                    {t.cancel}
                   </button>
-                );
-              })}
-            </div>
-          </div>
+                  <button
+                    type="submit"
+                    className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] hover:from-[#0284c7] hover:to-[#1d4ed8] text-white text-sm font-semibold shadow-lg shadow-sky-500/25 transition cursor-pointer"
+                  >
+                    {t.apply}
+                  </button>
+                </div>
+              </form>
+            )}
 
-          {/* Recent Inboxes */}
-          {recentAddresses.length > 0 && (
-            <div className="hidden lg:block">
-              <div className="text-[11px] font-medium text-[#5d5f60] mb-1.5">Recent inboxes</div>
-              <div className="flex flex-col gap-0.5">
+            {/* Bold Primary Action Buttons */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                onClick={handleCopy}
+                disabled={!inbox}
+                className={`h-12 px-5 rounded-xl font-semibold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
+                  copied
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-emerald-500/30'
+                    : 'bg-gradient-to-r from-[#0ea5e9] to-[#2563eb] hover:from-[#0284c7] hover:to-[#1d4ed8] text-white shadow-sky-500/30'
+                }`}
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? t.copied : t.copy}
+              </button>
+
+              <button
+                onClick={() => createInbox(undefined, currentDomain)}
+                className="h-12 px-5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-white font-semibold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+              >
+                <Shuffle className="w-4 h-4 text-sky-300" />
+                {t.randomize}
+              </button>
+
+              <button
+                onClick={() => setEditingCustom((v) => !v)}
+                className={`h-12 px-5 rounded-xl border font-semibold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer ${
+                  editingCustom
+                    ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                    : 'bg-white/12 hover:bg-white/20 border-white/15 text-white'
+                }`}
+              >
+                <Edit3 className="w-4 h-4 text-sky-300" />
+                {t.custom}
+              </button>
+            </div>
+
+            {/* Recent Inboxes Strip */}
+            {recentAddresses.length > 1 && (
+              <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-slate-400 mr-1">{t.recent}</span>
                 {recentAddresses.map((addr) => {
                   const isCurrent = inbox?.address === addr;
                   return (
                     <button
                       key={addr}
                       onClick={() => switchToAddress(addr)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-[6px] text-[12px] font-mono-id truncate transition cursor-pointer ${
+                      className={`text-xs font-mono-id px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                         isCurrent
-                          ? 'bg-[#ebedee] text-[#131416] font-medium'
-                          : 'text-[#5d5f60] hover:bg-[#ebedee]/60 hover:text-[#131416]'
+                          ? 'bg-sky-500/25 border-sky-400/60 text-sky-100'
+                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/15 hover:text-white'
                       }`}
-                      title={addr}
                     >
                       {addr}
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
-        </aside>
+            )}
 
-        {/* Main Inset White Sheet (16px radius, 1px #e8eaec border, 8px inset, NO shadow) */}
-        <main className="flex-1 bg-white border border-[#e8eaec] lg:rounded-[16px] lg:mr-2 lg:mb-2 flex flex-col overflow-hidden min-h-[540px]">
-          {/* Sheet Title Row */}
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#f0f1f2] flex items-center justify-between gap-3">
+            {error && (
+              <div className="mt-3 text-sm text-rose-200 bg-rose-500/20 border border-rose-400/40 rounded-xl px-3.5 py-2">
+                {error}
+              </div>
+            )}
+          </div>
+
+          {/* Compact Rules & Liability Notice Strip */}
+          <div className="mt-4 max-w-2xl mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-300/90">
+            <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>{t.disclaimerStrip}</span>
+            <button
+              onClick={() => setTermsOpen(true)}
+              className="text-amber-300 hover:text-amber-200 font-semibold underline underline-offset-2 cursor-pointer"
+            >
+              {t.disclaimerLink}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* INBOX & MESSAGE READER */}
+      <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 -mt-10 flex-1 flex flex-col pb-12">
+        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xl shadow-slate-900/5 overflow-hidden flex flex-col flex-1 min-h-[480px]">
+          {/* Inbox Header */}
+          <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
             <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="text-[18px] sm:text-[20px] font-semibold tracking-tight text-[#131416]">
-                Inbox
-              </h1>
-              <span className="whitespace-nowrap text-[12px] font-mono-id tabular-nums px-2 py-0.5 rounded-[6px] bg-[#f4f6f8] text-[#5d5f60] border border-[#e8eaec]">
-                {filteredEmails.length} {filteredEmails.length === 1 ? 'message' : 'messages'}
-              </span>
-              <span className="hidden sm:inline-flex items-center text-[13px] font-mono-id text-[#5d5f60] truncate">
-                {currentLocalPart}@{currentDomain}
+              <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <Inbox className="w-4 h-4" />
+              </div>
+              <h2 className="text-[17px] font-semibold text-slate-900">{t.inbox}</h2>
+              <span className="whitespace-nowrap text-xs font-mono-id tabular-nums px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-medium">
+                {filteredEmails.length} {msgLabel}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                  className="w-full h-9 pl-8 pr-3 bg-white border border-slate-300 rounded-xl text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
               <button
                 onClick={() => inbox && fetchEmails(inbox.address)}
                 disabled={!inbox || refreshing}
-                className="h-8 px-3 rounded-[6px] border border-[#e8eaec] bg-white hover:bg-[#f4f6f8] disabled:opacity-60 text-[12px] font-medium text-[#131416] inline-flex items-center gap-1.5 transition cursor-pointer"
-                title="Refresh inbox"
+                className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition shrink-0 cursor-pointer"
+                title={t.refresh}
               >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 transition-colors ${
-                    refreshing ? 'animate-spin text-[#1b6c80]' : 'text-[#5d5f60]'
-                  }`}
-                />
-                Refresh
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-sky-300' : ''}`} />
+                <span className="hidden sm:inline">{t.refresh}</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Search Bar */}
-          <div className="md:hidden px-4 py-2.5 border-b border-[#f0f1f2] relative flex items-center">
-            <Search className="w-3.5 h-3.5 text-[#5d5f60] absolute left-7 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter inbox..."
-              className="w-full h-8 pl-8 pr-3 bg-[#f4f6f8] border border-[#e8eaec] rounded-[6px] text-[13px] text-[#131416] placeholder:text-[#8a8d91] focus:outline-none focus:border-[#1b6c80]"
-            />
-          </div>
-
-          {error && (
-            <div className="mx-6 mt-4 text-[13px] text-[#831c1e] bg-[#ffedea] border border-[#f5c2c0] rounded-[6px] px-3 py-2">
-              {error}
-            </div>
-          )}
-
-          {/* Split Workspace: Message List + Message Reader */}
+          {/* Split List + Reader */}
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
             {/* Message List */}
-            <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#f0f1f2] flex flex-col overflow-y-auto divide-y divide-[#f0f1f2]">
+            <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col overflow-y-auto divide-y divide-slate-100">
               {filteredEmails.length === 0 ? (
-                <div className="flex-1 min-h-[180px] lg:min-h-[320px] flex flex-col items-center justify-center text-center p-6 sm:p-8">
-                  <Inbox className="w-8 h-8 text-[#cdced1] mb-3" />
-                  <p className="text-[14px] font-medium text-[#131416]">
-                    {searchQuery ? 'No matching emails' : 'Waiting for incoming mail'}
+                <div className="flex-1 min-h-[190px] lg:min-h-[340px] flex flex-col items-center justify-center text-center p-6 sm:p-8">
+                  <Inbox className="w-9 h-9 text-slate-300 mb-3" />
+                  <p className="text-sm font-semibold text-slate-700">
+                    {searchQuery ? t.emptyFilteredTitle : t.emptyTitle}
                   </p>
-                  <p className="text-[12px] text-[#5d5f60] mt-1 max-w-[260px]">
+                  <p className="text-xs text-slate-500 mt-1 max-w-[270px]">
                     {searchQuery
-                      ? 'Try clearing your search filter.'
+                      ? t.emptyFilteredHint
                       : !isProd
-                        ? 'Click "Send Test" in the top bar or deliver via local SMTP.'
-                        : `Messages sent to ${inbox?.address || 'your address'} will appear here automatically.`}
+                        ? t.emptyDevHint
+                        : t.emptyProdHint(inbox?.address || '')}
                   </p>
                 </div>
               ) : (
@@ -554,39 +634,39 @@ export default function App() {
                       key={item.id}
                       onClick={() => setSelectedId(item.id)}
                       className={`px-5 py-3.5 cursor-pointer transition group relative ${
-                        active ? 'bg-[#f4f6f8]' : 'hover:bg-[#f9fbfc]'
+                        active ? 'bg-sky-50/80' : 'hover:bg-slate-50'
                       }`}
                     >
                       {active && (
-                        <span className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#1b6c80]" />
+                        <span className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#0ea5e9] to-[#2563eb]" />
                       )}
                       <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#ebedee] text-[#131416] text-[12px] font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
                           {senderInitial(item.fromName, item.fromAddress)}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[13px] font-semibold text-[#131416] truncate">
+                            <span className="text-[13px] font-semibold text-slate-900 truncate">
                               {item.fromName || item.fromAddress}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <span className="text-[11px] font-mono-id tabular-nums text-[#5d5f60]">
+                              <span className="text-[11px] font-mono-id tabular-nums text-slate-500">
                                 {formatTime(item.receivedAt)}
                               </span>
                               <button
                                 onClick={(e) => handleDeleteEmail(item.id, e)}
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-[#ffedea] text-[#5d5f60] hover:text-[#c4242a] transition cursor-pointer"
-                                title="Delete message"
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                                title={t.deleteTitle}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                          <div className="text-[13px] font-medium text-[#131416] truncate mt-0.5">
+                          <div className="text-[13px] font-medium text-slate-800 truncate mt-0.5">
                             {item.subject}
                           </div>
-                          <div className="text-[12px] text-[#5d5f60] truncate mt-0.5">
-                            {item.preview || '—'}
+                          <div className="text-xs text-slate-500 truncate mt-0.5">
+                            {item.preview || t.noPreview}
                           </div>
                         </div>
                       </div>
@@ -597,53 +677,50 @@ export default function App() {
             </div>
 
             {/* Message Reader */}
-            <div className="lg:col-span-7 flex flex-col min-h-[220px] lg:min-h-[380px] bg-white">
+            <div className="lg:col-span-7 flex flex-col min-h-[240px] lg:min-h-[380px] bg-white">
               {!selectedEmail ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                  <ShieldCheck className="w-8 h-8 text-[#cdced1] mb-3" />
-                  <p className="text-[14px] font-medium text-[#131416]">Select a message to read</p>
-                  <p className="text-[12px] text-[#5d5f60] mt-1 max-w-[280px]">
-                    HTML messages render inside a sandboxed frame with external tracking pixels blocked.
-                  </p>
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 sm:p-8">
+                  <ShieldCheck className="w-9 h-9 text-slate-300 mb-3" />
+                  <p className="text-sm font-semibold text-slate-700">{t.selectTitle}</p>
+                  <p className="text-xs text-slate-500 mt-1 max-w-[300px]">{t.selectHint}</p>
                 </div>
               ) : (
                 <>
-                  <div className="px-6 py-4 border-b border-[#f0f1f2] flex flex-col gap-2">
+                  <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex flex-col gap-2">
                     <div className="flex items-start justify-between gap-4">
-                      <h2 className="text-[18px] font-semibold text-[#131416] leading-snug">
+                      <h3 className="text-[18px] font-semibold text-slate-900 leading-snug">
                         {selectedEmail.subject}
-                      </h2>
+                      </h3>
 
-                      {/* Framed-Sheet 2px Underline Tabs */}
-                      <div className="flex items-center gap-4 border-b border-[#e8eaec] shrink-0">
+                      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
                         {selectedEmail.htmlBody && (
                           <button
                             onClick={() => setViewMode('html')}
-                            className={`pb-1.5 text-[12px] font-medium cursor-pointer transition border-b-2 -mb-px ${
+                            className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition ${
                               viewMode === 'html'
-                                ? 'border-[#1b6c80] text-[#131416] font-semibold'
-                                : 'border-transparent text-[#5d5f60] hover:text-[#131416]'
+                                ? 'bg-white text-sky-700 shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
                             }`}
                           >
-                            HTML
+                            {t.htmlTab}
                           </button>
                         )}
                         <button
                           onClick={() => setViewMode('text')}
-                          className={`pb-1.5 text-[12px] font-medium cursor-pointer transition border-b-2 -mb-px ${
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition ${
                             viewMode === 'text'
-                              ? 'border-[#1b6c80] text-[#131416] font-semibold'
-                              : 'border-transparent text-[#5d5f60] hover:text-[#131416]'
+                              ? 'bg-white text-sky-700 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          Plain text
+                          {t.textTab}
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#5d5f60]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                       <span>
-                        From <strong className="text-[#131416] font-medium">{selectedEmail.fromName}</strong>{' '}
+                        {t.from}: <strong className="text-slate-800">{selectedEmail.fromName}</strong>{' '}
                         <span className="font-mono-id">&lt;{selectedEmail.fromAddress}&gt;</span>
                       </span>
                       <span className="font-mono-id tabular-nums">
@@ -657,12 +734,12 @@ export default function App() {
                       <iframe
                         title="Email content"
                         sandbox=""
-                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"></head><body style="margin:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#131416;">${selectedEmail.htmlBody}</body></html>`}
+                        srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;"></head><body style="margin:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">${selectedEmail.htmlBody}</body></html>`}
                         className="w-full h-full min-h-[400px] border-0 bg-white"
                       />
                     ) : (
-                      <pre className="p-6 text-[13px] font-mono-id whitespace-pre-wrap break-words text-[#131416] leading-relaxed">
-                        {selectedEmail.textBody || '—'}
+                      <pre className="p-6 text-[13px] font-mono-id whitespace-pre-wrap break-words text-slate-800 leading-relaxed">
+                        {selectedEmail.textBody || t.emptyBody}
                       </pre>
                     )}
                   </div>
@@ -670,8 +747,31 @@ export default function App() {
               )}
             </div>
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
+
+      {/* FOOTER */}
+      <footer className="bg-slate-900 text-slate-400 border-t border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <span>{t.footerRights}</span>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              onClick={() => setTermsOpen(true)}
+              className="text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
+            >
+              {t.footerTerms}
+            </button>
+            <button
+              onClick={() => setTermsOpen(true)}
+              className="text-amber-400 hover:text-amber-300 underline underline-offset-2 cursor-pointer"
+            >
+              {t.footerDisclaimer}
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} t={t} />
     </div>
   );
 }
